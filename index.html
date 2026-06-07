@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>zPrice</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@font-face {
+  font-family: 'Hayyan';
+  src: url('https://raw.githubusercontent.com/MohamadDarvishi/Hayyan/main/Fonts/Hayyantest27-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+:root {
+  --bg:      #0d0d0d;
+  --surf:    #161616;
+  --surf2:   #1f1f1f;
+  --brd:     rgba(255,255,255,0.07);
+  --brd2:    rgba(255,255,255,0.14);
+  --txt:     #f0f0f0;
+  --txt2:    #888;
+  --txt3:    #444;
+  --red:     #e03535;
+  --red-bg:  rgba(224,53,53,0.13);
+  --up:      #3dba7e;
+  --up-bg:   rgba(61,186,126,0.10);
+  --dn:      #e03535;
+  --dn-bg:   rgba(224,53,53,0.10);
+  --tabh:    78px;
+  --sbot:    env(safe-area-inset-bottom,0px);
+  --stop:    env(safe-area-inset-top,0px);
+}
+[data-theme="amoled"]{--bg:#000;--surf:#080808;--surf2:#101010;--brd:rgba(255,255,255,0.05);--brd2:rgba(255,255,255,0.09);}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{height:100%;}
+body{min-height:100%;background:var(--bg);color:var(--txt);font-family:'Hayyan',system-ui,tahoma,sans-serif;overscroll-behavior-y:none;}
+::-webkit-scrollbar{display:none;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+input{font-family:inherit;}
+
+/* TOPBAR */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:calc(var(--stop) + 10px) 16px 10px;
+  background:linear-gradient(to bottom,var(--bg) 65%,transparent);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.user-row{display:flex;align-items:center;gap:9px;min-width:0;flex:1;}
+.avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:var(--surf2);border:1.5px solid var(--red);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;color:var(--txt2);
+  overflow:hidden;flex-shrink:0;
+}
+.avatar img{width:100%;height:100%;object-fit:cover;}
+.uname{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.uhandle{font-size:10px;color:var(--txt3);}
+.top-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;}
+.clk{font-size:16px;font-weight:800;letter-spacing:1.5px;font-variant-numeric:tabular-nums;}
+.datex{font-size:10px;color:var(--txt3);}
+
+/* THEME PILL */
+.theme-tog{display:flex;align-items:center;background:var(--surf);border:1px solid var(--brd2);border-radius:100px;padding:3px;gap:2px;margin-top:3px;}
+.topt{width:26px;height:26px;border-radius:100px;display:flex;align-items:center;justify-content:center;transition:background .22s,box-shadow .22s;color:var(--txt3);}
+.topt svg{width:13px;height:13px;display:block;}
+.topt.on{background:var(--red);color:#fff;box-shadow:0 0 10px rgba(224,53,53,.35);}
+
+/* CONTENT — scrollable */
+.content{
+  padding-top:calc(var(--stop) + 75px);
+  padding-bottom:calc(var(--tabh) + 68px + var(--sbot));
+  padding-left:12px;padding-right:12px;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+
+/* CURRENCY TOGGLE */
+.ctog{display:flex;gap:6px;margin-bottom:14px;position:sticky;top:0;z-index:50;padding-top:4px;background:var(--bg);}
+.cbtn{flex:1;padding:9px 0;border-radius:12px;font-family:inherit;font-size:13px;font-weight:700;color:var(--txt3);background:var(--surf);border:1px solid var(--brd);display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s;}
+.cbtn svg{width:14px;height:14px;}
+.cbtn.on{background:var(--red-bg);border-color:var(--red);color:var(--txt);}
+
+/* SEARCH */
+.swrap{display:flex;align-items:center;gap:9px;background:var(--surf);border:1px solid var(--brd);border-radius:12px;padding:10px 12px;margin-bottom:14px;transition:border-color .2s;}
+.swrap:focus-within{border-color:var(--red);}
+.swrap svg{width:14px;height:14px;color:var(--txt3);flex-shrink:0;}
+.sinput{flex:1;background:none;border:none;outline:none;color:var(--txt);font-size:13px;text-align:right;direction:rtl;}
+.sinput::placeholder{color:var(--txt3);}
+
+/* SEC HEAD */
+.shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.stitle{font-size:13px;font-weight:800;}
+.sbadge{font-size:11px;color:var(--txt2);background:var(--surf2);border:1px solid var(--brd);border-radius:100px;padding:3px 10px;}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* CARD */
+.card{
+  background:var(--surf);border:1px solid var(--brd);
+  border-radius:18px;padding:13px 12px;
+  cursor:pointer;position:relative;overflow:hidden;
+  animation:fup .3s ease both;
+  transition:border-color .2s,transform .15s;
+  -webkit-user-select:none;user-select:none;
+}
+.card:active{transform:scale(0.97);border-color:var(--brd2);}
+@keyframes fup{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.ctop{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.cicon{
+  width:34px;height:34px;border-radius:50%;
+  background:var(--surf2);border:1px solid var(--brd);
+  overflow:hidden;display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:800;color:var(--txt3);flex-shrink:0;
+}
+.cicon img{width:100%;height:100%;object-fit:contain;padding:2px;}
+.ctag{font-size:10px;font-weight:700;padding:3px 6px;border-radius:7px;display:flex;align-items:center;gap:2px;}
+.ctag svg{width:8px;height:8px;flex-shrink:0;}
+.cls-up{color:var(--up);background:var(--up-bg);}
+.cls-dn{color:var(--dn);background:var(--dn-bg);}
+.cls-ze{color:var(--txt3);background:var(--surf2);}
+.csym{font-size:13px;font-weight:800;letter-spacing:.4px;margin-bottom:1px;}
+.cname{font-size:10px;color:var(--txt3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cdiv{border:none;border-top:1px solid var(--brd);margin:9px 0 7px;}
+.cprice{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.calt{font-size:10px;color:var(--txt3);margin-top:2px;font-variant-numeric:tabular-nums;}
+.cspark{width:100%;height:22px;margin-top:6px;display:block;}
+
+/* FAV STAR */
+.fstar{position:absolute;top:9px;left:9px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;}
+.fstar svg{width:12px;height:12px;fill:none;stroke:var(--txt3);stroke-width:1.8;transition:all .25s;}
+.card.fav .fstar svg{fill:var(--red);stroke:var(--red);}
+@keyframes starpop{0%{transform:scale(1);}35%{transform:scale(1.8);}65%{transform:scale(.85);}82%{transform:scale(1.15);}100%{transform:scale(1);}}
+@keyframes ringout{0%{opacity:1;transform:scale(.2);}100%{opacity:0;transform:scale(2.4);}}
+.fstar.pop svg{animation:starpop .42s ease;}
+.sring{position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--red);pointer-events:none;animation:ringout .45s ease forwards;}
+
+/* SKELETON */
+.skel{background:var(--surf);border:1px solid var(--brd);border-radius:18px;height:155px;overflow:hidden;position:relative;}
+.skel::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.03),transparent);animation:sweep 1.5s ease infinite;}
+@keyframes sweep{from{transform:translateX(-100%);}to{transform:translateX(100%);}}
+
+/* BOT BTN */
+.botwrap{position:fixed;bottom:calc(var(--tabh) + 10px + var(--sbot));left:12px;right:12px;z-index:80;}
+.botbtn{width:100%;padding:13px 18px;background:var(--red);border-radius:16px;color:#fff;font-family:inherit;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 20px rgba(224,53,53,.28);transition:all .18s;}
+.botbtn:active{transform:scale(0.98);box-shadow:0 2px 10px rgba(224,53,53,.18);}
+.botbtn svg{width:17px;height:17px;flex-shrink:0;}
+.blbl{display:flex;flex-direction:column;align-items:center;}
+.bmain{font-size:14px;font-weight:800;}
+.bsub{font-size:10px;opacity:.7;letter-spacing:.5px;}
+
+/* TABBAR */
+.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:90;padding:8px 12px var(--sbot);transition:transform .3s cubic-bezier(.4,0,.2,1);}
+.tabbar.hide{transform:translateY(calc(100% + 8px));}
+.tabinner{background:rgba(16,16,16,.9);backdrop-filter:blur(30px) saturate(160%);-webkit-backdrop-filter:blur(30px) saturate(160%);border:1px solid rgba(255,255,255,.07);border-radius:22px;padding:8px 6px;display:flex;gap:2px;box-shadow:0 -1px 0 rgba(255,255,255,.04) inset;}
+.tbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 4px;border-radius:14px;color:var(--txt3);transition:all .2s;-webkit-user-select:none;user-select:none;}
+.tbtn:active{transform:scale(.9);}
+.tbtn svg{width:20px;height:20px;transition:all .2s;}
+.tlbl{font-size:9px;font-weight:700;letter-spacing:.2px;}
+.tbtn.on{background:var(--red-bg);}
+.tbtn.on svg{color:var(--red);}
+.tbtn.on .tlbl{color:var(--red);}
+
+/* PAGES */
+.page{display:none;}.page.on{display:block;}
+
+/* MARKET */
+.mcard{background:var(--surf);border:1px solid var(--brd);border-radius:16px;padding:13px 14px;margin-bottom:10px;}
+.mhead{font-size:11px;font-weight:700;color:var(--txt2);margin-bottom:9px;display:flex;align-items:center;gap:6px;}
+.mhead svg{width:13px;height:13px;}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--brd);}
+
+/* SETTINGS */
+.setcard{background:var(--surf);border:1px solid var(--brd);border-radius:16px;padding:14px;margin-bottom:10px;}
+.setrow{display:flex;align-items:center;justify-content:space-between;padding:7px 0;}
+.setrow+.setrow{border-top:1px solid var(--brd);}
+.slbl{font-size:12px;color:var(--txt2);}
+.sval{font-size:12px;color:var(--txt3);}
+
+/* EMPTY */
+.empty{text-align:center;padding:50px 16px;color:var(--txt3);font-size:12px;grid-column:1/-1;}
+.empty svg{width:28px;height:28px;margin:0 auto 10px;display:block;opacity:.2;}
+
+/* TOAST */
+.toast{position:fixed;top:0;left:50%;transform:translateX(-50%);background:var(--surf2);border:1px solid var(--brd2);border-radius:0 0 12px 12px;font-size:11px;color:var(--txt2);padding:5px 14px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.toast svg{width:11px;height:11px;animation:spin .9s linear infinite;}
+.toast.show{opacity:1;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ERROR */
+.errbox{text-align:center;padding:50px 16px;}
+.errbox svg{width:26px;height:26px;color:var(--txt3);margin:0 auto 10px;display:block;}
+.errmsg{font-size:12px;color:var(--txt2);margin-bottom:12px;}
+.retrybtn{padding:8px 20px;background:var(--red);border-radius:100px;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;border:none;}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+  در حال بروزرسانی
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="user-row">
+    <div class="avatar" id="av">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+      </svg>
+    </div>
+    <div>
+      <div class="uname" id="uname">بارگذاری...</div>
+      <div class="uhandle" id="uhandle">@...</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="clk" id="clk">--:--</div>
+    <div class="datex" id="datex"></div>
+    <div class="theme-tog">
+      <button class="topt on" id="tDark" onclick="setTheme('dark')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="topt" id="tAmoled" onclick="setTheme('amoled')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content" id="content">
+
+  <!-- HOME -->
+  <div class="page on" id="pg-home">
+    <div class="ctog">
+      <button class="cbtn on" id="bU" onclick="setCurr('usdt')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        دلار
+      </button>
+      <button class="cbtn" id="bI" onclick="setCurr('irr')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M22 10H2"/></svg>
+        تومان
+      </button>
+    </div>
+    <div class="shead">
+      <div class="stitle">قیمت ارزها</div>
+      <div class="sbadge" id="ccnt">—</div>
+    </div>
+    <div class="swrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="sinput" id="sq" type="search" placeholder="جستجوی ارز..." oninput="doSearch()">
+    </div>
+    <div id="gwrap">
+      <div class="grid">
+        <div class="skel"></div><div class="skel"></div>
+        <div class="skel"></div><div class="skel"></div>
+        <div class="skel"></div><div class="skel"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAVORITES -->
+  <div class="page" id="pg-fav">
+    <div class="shead">
+      <div class="stitle">ستاره‌ها</div>
+      <div class="sbadge" id="fvcnt">0</div>
+    </div>
+    <div class="grid" id="fvgrid">
+      <div class="empty" style="grid-column:1/-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        هنوز ارزی اضافه نشده
+      </div>
+    </div>
+  </div>
+
+  <!-- MARKET -->
+  <div class="page" id="pg-mkt">
+    <div class="shead"><div class="stitle">نمای بازار</div></div>
+    <div id="mktb"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="pg-set">
+    <div class="shead"><div class="stitle">تنظیمات</div></div>
+    <div class="setcard">
+      <div class="setrow"><span class="slbl">نسخه</span><span class="sval">zPrice v2.1</span></div>
+      <div class="setrow"><span class="slbl">منبع داده</span><span class="sval">Nobitex API</span></div>
+      <div class="setrow"><span class="slbl">بروزرسانی</span><span class="sval">هر ۳۰ ثانیه</span></div>
+    </div>
+    <div class="setcard">
+      <div class="setrow"><span class="slbl">ارزهای ستاره‌دار</span><span class="sval" id="sfvcnt">0</span></div>
+      <div class="setrow">
+        <span class="slbl">حذف همه</span>
+        <button style="font-size:11px;color:var(--red);cursor:pointer;background:none;border:none;font-family:inherit;" onclick="clearFavs()">پاک کردن</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOT BTN -->
+<div class="botwrap">
+  <button class="botbtn" onclick="openBot()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <div class="blbl"><span class="bmain">برو به ربات</span><span class="bsub">@zPriceRobot</span></div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+  </button>
+</div>
+
+<!-- TABBAR -->
+<div class="tabbar" id="tabbar">
+  <div class="tabinner">
+    <button class="tbtn on" id="tb-home" onclick="goTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span class="tlbl">خانه</span>
+    </button>
+    <button class="tbtn" id="tb-fav" onclick="goTab('fav')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span class="tlbl">ستاره‌ها</span>
+    </button>
+    <button class="tbtn" id="tb-mkt" onclick="goTab('mkt')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span class="tlbl">بازار</span>
+    </button>
+    <button class="tbtn" id="tb-set" onclick="goTab('set')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span class="tlbl">تنظیمات</span>
+    </button>
+  </div>
+</div>
+
+<script>
+// ── globals ──────────────────────────────────────
+var tg = null;
+var data = {};
+var favs = JSON.parse(localStorage.getItem('zpfavs') || '[]');
+var curr = 'usdt';
+var filtered = null;
+var tabbar = document.getElementById('tabbar');
+var contentEl = document.getElementById('content');
+var API = 'https://api.fast-creat.ir/nobitex/v2?apikey=8217581115:ot2nwRI6aGf41ch@Api_ManagerRoBot';
+
+// ── TELEGRAM ─────────────────────────────────────
+function initTG() {
+  try {
+    if (window.Telegram && window.Telegram.WebApp) {
+      tg = window.Telegram.WebApp;
+      tg.ready();
+      tg.expand();
+      var u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (u) {
+        var full = (u.first_name || '') + (u.last_name ? ' ' + u.last_name : '');
+        document.getElementById('uname').textContent = full || 'کاربر';
+        document.getElementById('uhandle').textContent = u.username ? '@' + u.username : 'Telegram';
+        if (u.photo_url) {
+          var img = new Image();
+          img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+          img.onload = function() {
+            var av = document.getElementById('av');
+            av.innerHTML = '';
+            av.appendChild(img);
+          };
+          img.onerror = function() { setInit(full); };
+          img.src = u.photo_url;
+        } else {
+          setInit(full);
+        }
+        return;
+      }
+    }
+  } catch(e) {}
+  demoUser();
+}
+function setInit(n) { document.getElementById('av').textContent = (n || 'U')[0].toUpperCase(); }
+function demoUser() {
+  document.getElementById('uname').textContent = 'کاربر';
+  document.getElementById('uhandle').textContent = '@zPrice';
+  document.getElementById('av').textContent = 'Z';
+}
+
+// ── THEME ─────────────────────────────────────────
+var theme = localStorage.getItem('zptheme') || 'dark';
+function setTheme(t) {
+  theme = t;
+  localStorage.setItem('zptheme', t);
+  document.documentElement.setAttribute('data-theme', t === 'amoled' ? 'amoled' : '');
+  document.getElementById('tDark').classList.toggle('on', t === 'dark');
+  document.getElementById('tAmoled').classList.toggle('on', t === 'amoled');
+}
+setTheme(theme);
+
+// ── CLOCK ─────────────────────────────────────────
+function tick() {
+  var n = new Date();
+  document.getElementById('clk').textContent =
+    ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2);
+  try {
+    document.getElementById('datex').textContent =
+      new Intl.DateTimeFormat('fa-IR', {weekday:'short', month:'short', day:'numeric'}).format(n);
+  } catch(e) {}
+}
+tick();
+setInterval(tick, 15000);
+
+// ── SCROLL → HIDE TAB (on .content, not window) ──
+var lastY = 0;
+var rafPending = false;
+contentEl.addEventListener('scroll', function() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(function() {
+    var y = contentEl.scrollTop;
+    if (y > lastY + 20 && y > 80) {
+      tabbar.classList.add('hide');
+    } else if (y < lastY - 8) {
+      tabbar.classList.remove('hide');
+    }
+    lastY = y;
+    rafPending = false;
+  });
+}, { passive: true });
+
+// ── CURRENCY ──────────────────────────────────────
+function setCurr(c) {
+  curr = c;
+  document.getElementById('bU').classList.toggle('on', c === 'usdt');
+  document.getElementById('bI').classList.toggle('on', c === 'irr');
+  renderGrid();
+}
+
+// ── API ───────────────────────────────────────────
+function fetchData() {
+  return fetch(API, { cache: 'no-store' })
+    .then(function(r) { return r.json(); })
+    .then(function(j) {
+      if (j.ok && j.result) {
+        data = j.result;
+        document.getElementById('ccnt').textContent = Object.keys(data).length + ' ارز';
+        renderGrid();
+        renderMarket();
+      }
+    })
+    .catch(function() {
+      if (!Object.keys(data).length) showErr();
+    });
+}
+function showErr() {
+  document.getElementById('gwrap').innerHTML =
+    '<div class="errbox">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">' +
+        '<circle cx="12" cy="12" r="10"/>' +
+        '<line x1="12" y1="8" x2="12" y2="12"/>' +
+        '<line x1="12" y1="16" x2="12.01" y2="16"/>' +
+      '</svg>' +
+      '<div class="errmsg">خطا در دریافت داده</div>' +
+      '<button class="retrybtn" onclick="fetchData()">تلاش مجدد</button>' +
+    '</div>';
+}
+
+// ── FORMAT ────────────────────────────────────────
+function fmtP(v, mode) {
+  var n = parseFloat(v);
+  if (!n || isNaN(n)) return '—';
+  if (mode === 'irr') {
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + ' میلیارد';
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + ' میلیون';
+    if (n >= 1e3) return Math.round(n).toLocaleString('fa') + ' ت';
+    return n.toFixed(1) + ' ت';
+  }
+  if (n >= 1000) return '$' + n.toLocaleString('en', {maximumFractionDigits: 2});
+  if (n >= 1)    return '$' + n.toFixed(4);
+  if (n >= 1e-4) return '$' + n.toFixed(6);
+  return '$' + n.toFixed(8);
+}
+
+function mkSpark(ch) {
+  var pts = [], y = 11, tr = parseFloat(ch) / 30;
+  for (var i = 0; i <= 9; i++) {
+    y = Math.max(2, Math.min(20, y + (Math.random() - 0.44) * 5 + tr));
+    pts.push((i * 11.1).toFixed(1) + ',' + y.toFixed(1));
+  }
+  return pts.join(' ');
+}
+
+// ── CARD ─────────────────────────────────────────
+function mkCard(sym, d, idx) {
+  var isFav = favs.indexOf(sym) > -1;
+  var ch = parseFloat(d.dayChange);
+  var cls = ch > 0 ? 'cls-up' : ch < 0 ? 'cls-dn' : 'cls-ze';
+  var lbl = ch > 0 ? '+' + ch.toFixed(2) + '%' : ch < 0 ? ch.toFixed(2) + '%' : '0%';
+  var arrowUp = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>';
+  var arrowDn = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>';
+  var arrow = ch > 0 ? arrowUp : ch < 0 ? arrowDn : '';
+  var pm = fmtP(curr === 'usdt' ? d.usdt : d.irr, curr);
+  var pa = curr === 'usdt' ? fmtP(d.irr, 'irr') : ('$' + parseFloat(d.usdt || 0).toFixed(4));
+  var sc = ch >= 0 ? 'var(--up)' : 'var(--dn)';
+  var logoSrc = 'https://cdn.tabdeal.org/coin-icons/png/' + sym.toUpperCase() + '-icon-64.png';
+
+  var el = document.createElement('div');
+  el.className = 'card' + (isFav ? ' fav' : '');
+  el.style.animationDelay = Math.min(idx * 0.04, 0.5) + 's';
+
+  // Build innerHTML safely — no unescaped quotes inside attribute strings
+  var starSVG = '<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+  var sparkSVG = '<svg class="cspark" viewBox="0 0 100 24" preserveAspectRatio="none">' +
+    '<polyline fill="none" stroke="' + sc + '" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".5" points="' + mkSpark(d.dayChange) + '"/>' +
+    '</svg>';
+
+  el.innerHTML =
+    '<div class="fstar">' + starSVG + '</div>' +
+    '<div class="ctop">' +
+      '<div class="cicon" id="ic-' + sym + '"></div>' +
+      '<span class="ctag ' + cls + '">' + arrow + lbl + '</span>' +
+    '</div>' +
+    '<div class="csym">' + sym + '</div>' +
+    '<div class="cname">' + (d.name || sym) + '</div>' +
+    '<hr class="cdiv">' +
+    '<div class="cprice">' + pm + '</div>' +
+    '<div class="calt">' + pa + '</div>' +
+    sparkSVG;
+
+  // Set icon via DOM (avoids innerHTML quote escaping issues)
+  var iconEl = el.querySelector('#ic-' + sym);
+  var img = new Image();
+  img.style.cssText = 'width:100%;height:100%;object-fit:contain;padding:2px;';
+  img.alt = sym;
+  img.onload = function() { iconEl.appendChild(img); };
+  img.onerror = function() { iconEl.textContent = sym.slice(0, 3); };
+  img.src = logoSrc;
+
+  el.addEventListener('click', function() { toggleFav(sym, el); });
+  return el;
+}
+
+// ── RENDER ────────────────────────────────────────
+function renderGrid(f) {
+  if (f !== undefined) filtered = f;
+  var src = filtered || data;
+  var keys = Object.keys(src);
+  var wrap = document.getElementById('gwrap');
+  if (!keys.length) {
+    wrap.innerHTML =
+      '<div class="grid"><div class="empty">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+        'ارزی یافت نشد' +
+      '</div></div>';
+    return;
+  }
+  var g = document.createElement('div');
+  g.className = 'grid';
+  keys.forEach(function(s, i) { g.appendChild(mkCard(s, src[s], i)); });
+  wrap.innerHTML = '';
+  wrap.appendChild(g);
+  renderFavs();
+}
+
+function doSearch() {
+  var q = document.getElementById('sq').value.trim().toLowerCase();
+  if (!q) { renderGrid(null); return; }
+  var f = {};
+  Object.keys(data).forEach(function(k) {
+    if (k.toLowerCase().indexOf(q) > -1 || (data[k].name && data[k].name.indexOf(q) > -1)) {
+      f[k] = data[k];
+    }
+  });
+  renderGrid(f);
+}
+
+// ── FAVS ─────────────────────────────────────────
+function toggleFav(sym, el) {
+  var i = favs.indexOf(sym);
+  var adding = i === -1;
+  if (adding) favs.push(sym); else favs.splice(i, 1);
+  localStorage.setItem('zpfavs', JSON.stringify(favs));
+  el.classList.toggle('fav', adding);
+  var fs = el.querySelector('.fstar');
+  if (fs) {
+    fs.classList.remove('pop');
+    void fs.offsetWidth;
+    fs.classList.add('pop');
+    if (adding) {
+      var ring = document.createElement('div');
+      ring.className = 'sring';
+      fs.appendChild(ring);
+      setTimeout(function() { if (ring.parentNode) ring.parentNode.removeChild(ring); }, 460);
+    }
+    fs.addEventListener('animationend', function() { fs.classList.remove('pop'); }, { once: true });
+  }
+  renderFavs();
+  syncFavCount();
+}
+
+function renderFavs() {
+  var g = document.getElementById('fvgrid');
+  document.getElementById('fvcnt').textContent = favs.length;
+  if (!favs.length) {
+    g.innerHTML =
+      '<div class="empty" style="grid-column:1/-1">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' +
+        'هنوز ارزی اضافه نشده' +
+      '</div>';
+    return;
+  }
+  g.innerHTML = '';
+  favs.forEach(function(s, i) { if (data[s]) g.appendChild(mkCard(s, data[s], i)); });
+}
+
+function clearFavs() {
+  favs = [];
+  localStorage.setItem('zpfavs', '[]');
+  renderFavs();
+  renderGrid();
+  syncFavCount();
+}
+
+function syncFavCount() {
+  var el = document.getElementById('sfvcnt');
+  if (el) el.textContent = favs.length;
+}
+
+// ── MARKET ────────────────────────────────────────
+function renderMarket() {
+  var b = document.getElementById('mktb');
+  var entries = Object.keys(data)
+    .filter(function(k) { return parseFloat(data[k].usdt) > 0; })
+    .map(function(k) { return [k, data[k]]; });
+  var topG = entries.slice().sort(function(a, b) { return parseFloat(b[1].dayChange) - parseFloat(a[1].dayChange); }).slice(0, 5);
+  var topL = entries.slice().sort(function(a, b) { return parseFloat(a[1].dayChange) - parseFloat(b[1].dayChange); }).slice(0, 5);
+  function row(e, clr) {
+    return '<div class="mrow">' +
+      '<span style="font-weight:700;font-size:12px;">' + e[0] + ' <span style="font-size:10px;color:var(--txt3);">' + (e[1].name || '') + '</span></span>' +
+      '<span style="color:' + clr + ';font-size:12px;font-weight:700;">' + (parseFloat(e[1].dayChange) > 0 ? '+' : '') + parseFloat(e[1].dayChange).toFixed(2) + '%</span>' +
+    '</div>';
+  }
+  var upSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="var(--up)" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>';
+  var dnSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="var(--dn)" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>';
+  b.innerHTML =
+    '<div class="mcard"><div class="mhead">' + upSVG + 'بیشترین رشد ۲۴ ساعته</div>' +
+      topG.map(function(e) { return row(e, 'var(--up)'); }).join('') +
+    '</div>' +
+    '<div class="mcard"><div class="mhead">' + dnSVG + 'بیشترین افت ۲۴ ساعته</div>' +
+      topL.map(function(e) { return row(e, 'var(--dn)'); }).join('') +
+    '</div>';
+}
+
+// ── TABS ─────────────────────────────────────────
+var TABS = ['home', 'fav', 'mkt', 'set'];
+function goTab(t) {
+  TABS.forEach(function(x) {
+    document.getElementById('pg-' + x).classList.toggle('on', x === t);
+    document.getElementById('tb-' + x).classList.toggle('on', x === t);
+  });
+  // scroll content div to top, not window
+  contentEl.scrollTop = 0;
+  tabbar.classList.remove('hide');
+}
+
+// ── BOT ───────────────────────────────────────────
+function openBot() {
+  if (tg) tg.openTelegramLink('https://t.me/zPriceRobot');
+  else window.open('https://t.me/zPriceRobot', '_blank');
+}
+
+// ── AUTO REFRESH ─────────────────────────────────
+setInterval(function() {
+  var t = document.getElementById('toast');
+  t.classList.add('show');
+  fetchData().then(function() {
+    setTimeout(function() { t.classList.remove('show'); }, 900);
+  });
+}, 30000);
+
+// ── INIT ──────────────────────────────────────────
+initTG();
+fetchData();
+</script>
+</body>
+</html>
